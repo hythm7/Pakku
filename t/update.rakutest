@@ -18,9 +18,15 @@ $tmp.add( '.pakku' ).add( 'config.json' ).spurt: Rakudo::Internals::JSON.to-json
   recman => [ %( name => 'fixture', location => ~$root.add( 'fixtures' ).add( 'dists' ), priority => 1, active => True ), ],
 );
 
-my %env = %*ENV, HOME => ~$tmp;
+# Rakudo since 2026.12 looks for home in XDG_DATA_HOME too: left as it is, the child would write to the real one
+my %env = %*ENV, HOME => ~$tmp, XDG_DATA_HOME => ~$tmp.add( 'xdg' );
 
 %env<RAKULIB>:delete;
+
+# where home is depends on the Rakudo (~/.raku, or raku in XDG_DATA_HOME): ask it, under the child's environment
+my $home = run( $*EXECUTABLE, '-e', 'print CompUnit::RepositoryRegistry.repository-for-name( "home" ).prefix', :%env, :out ).out.slurp( :close ).IO;
+
+die "home is $home, not in $tmp: refusing to install there" unless $home.absolute.starts-with: $tmp.absolute;
 
 # exit code and the debug log
 my sub pakku ( *@arg ) {
@@ -34,7 +40,7 @@ my sub pakku ( *@arg ) {
 my sub asked ( Str:D $out ) { $out.lines.grep( / 'REC: ｢' / ).map( { ~( $_ ~~ / '｢' <( [ <-[:｣]>+ ]+ % '::' )> / ) } ).unique.sort.List }
 
 my sub installed ( Str:D $name ) {
-  $tmp.add( '.raku' ).add( 'dist' ).dir.map( { Rakudo::Internals::JSON.from-json: .slurp } ).grep( *.<name> eq $name ).map( *.<ver> ).sort.List
+  $home.add( 'dist' ).dir.map( { Rakudo::Internals::JSON.from-json: .slurp } ).grep( *.<name> eq $name ).map( *.<ver> ).sort.List
 }
 
 is pakku( 'add', 'notest', 'to', 'home', 'Fixture::Foo:ver<0.1>:auth<zef:a>', 'Fixture::Qux' ).head, 0, 'Fixture::Foo 0.1 and Fixture::Qux, which needs a Fixture::Foo';

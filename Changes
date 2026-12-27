@@ -8,6 +8,9 @@ chou.6
     fails after all, what went into the path in that run is taken back.
   - Windows: `pakku add C:\path\to\dist` (a path that starts with a drive) was refused as an
     unknown command, also for build and test. Such a path is a path now.
+  - Rakudo 2026.12 moved the home repo (XDG_DATA_HOME, unless ~/.raku has dists already):
+    Pakku's own tests failed there, so Pakku could not add itself, and left their fixtures
+    in the real home. They ask Rakudo where home is now, and stay in their own directory.
 
 chou.5  2026-10-29
 

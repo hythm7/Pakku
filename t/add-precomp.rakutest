@@ -19,9 +19,15 @@ $tmp.add( '.pakku' ).add( 'config.json' ).spurt: Rakudo::Internals::JSON.to-json
   recman => [ %( name => 'fixture', location => ~$root.add( 'fixtures' ).add( 'dists' ), priority => 1, active => True ), ],
 );
 
-my %env = %*ENV, HOME => ~$tmp;
+# Rakudo since 2026.12 looks for home in XDG_DATA_HOME too: left as it is, the child would write to the real one
+my %env = %*ENV, HOME => ~$tmp, XDG_DATA_HOME => ~$tmp.add( 'xdg' );
 
 %env<RAKULIB>:delete;
+
+# where home is depends on the Rakudo (~/.raku, or raku in XDG_DATA_HOME): ask it, under the child's environment
+my $home = run( $*EXECUTABLE, '-e', 'print CompUnit::RepositoryRegistry.repository-for-name( "home" ).prefix', :%env, :out ).out.slurp( :close ).IO;
+
+die "home is $home, not in $tmp: refusing to install there" unless $home.absolute.starts-with: $tmp.absolute;
 
 # exit code and what it said at info level
 my sub pakku ( *@arg ) {
@@ -46,7 +52,7 @@ my sub recompiled ( IO::Path:D $repo, %before ) { precomp( $repo ).grep( { not (
 
 # the path first: each add gets the whole tree (an add to home would satisfy the path's dependencies from home)
 # a path gets its dists installed in it at deploy (ADD: ｢dist｣), a repo every process names the stage moved in
-for ( ~$tmp.add( 'custom' ), $tmp.add( 'custom' ), ( "-Iinst#{ $tmp.add( 'custom' ) }", ), True ), ( 'home', $tmp.add( '.raku' ), (), False ) -> ( $to, $repo, @lib, $in-place ) {
+for ( ~$tmp.add( 'custom' ), $tmp.add( 'custom' ), ( "-Iinst#{ $tmp.add( 'custom' ) }", ), True ), ( 'home', $home, (), False ) -> ( $to, $repo, @lib, $in-place ) {
 
   subtest "add to $to", {
 

@@ -18,7 +18,8 @@ $tmp.add( '.pakku' ).add( 'config.json' ).spurt: Rakudo::Internals::JSON.to-json
   recman => [ %( name => 'fixture', location => ~$root.add( 'fixtures' ).add( 'dists' ), priority => 1, active => True ), ],
 );
 
-my %env = %*ENV, HOME => ~$tmp;
+# Rakudo since 2026.12 looks for home in XDG_DATA_HOME too: left as it is, the child would write to the real one
+my %env = %*ENV, HOME => ~$tmp, XDG_DATA_HOME => ~$tmp.add( 'xdg' );
 
 %env<RAKULIB>:delete;
 
