@@ -69,5 +69,5 @@
     "raku"
     ],
   "test-depends": [ ],
-  "version": "chou.5"
+  "version": "chou.6"
 }

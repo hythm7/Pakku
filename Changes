@@ -1,6 +1,6 @@
 Revision history for Pakku
 
-chou.6
+chou.6  2026-12-27
 
   - Adding to a path (`to /path/to/MyApp`) is faster: each dist goes into the path as soon as
     it and what it depends on are tested, while the rest still stage. Precompiling in the path
